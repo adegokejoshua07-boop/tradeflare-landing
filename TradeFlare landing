@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeFlare — AI Trading Signals</title>
+<style>
+  :root{
+    --bg: #0f1216;
+    --panel: #161a20;
+    --line: #262b33;
+    --ink: #e8ebef;
+    --ink-dim: #8b93a1;
+    --signal: #3ddc97;
+    --alert: #ff6b6b;
+    --mono: 'JetBrains Mono', 'Courier New', monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  a{color:inherit; text-decoration:none;}
+
+  /* ticker bar */
+  .ticker{
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 8px 0;
+  }
+  .ticker-track{
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+    animation: scroll 22s linear infinite;
+    letter-spacing: 0.5px;
+  }
+  .ticker-track span.up{color:var(--signal);}
+  .ticker-track span.down{color:var(--alert);}
+  @keyframes scroll{
+    0%{transform:translateX(0);}
+    100%{transform:translateX(-50%);}
+  }
+
+  header{
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 24px 24px 0;
+    display:flex;
+    justify-content: space-between;
+    align-items:center;
+  }
+  .logo{
+    font-family: var(--mono);
+    font-weight:700;
+    font-size:18px;
+    letter-spacing: 0.5px;
+  }
+  .logo::before{content:"▲"; color: var(--signal); margin-right:8px; font-size:12px;}
+
+  .hero{
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 64px 24px 40px;
+    display:grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 48px;
+    align-items:center;
+  }
+  @media (max-width: 780px){
+    .hero{grid-template-columns: 1fr; padding-top:40px;}
+  }
+  .eyebrow{
+    font-family: var(--mono);
+    font-size:12px;
+    color: var(--signal);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom:16px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--signal); box-shadow:0 0 8px var(--signal); animation: pulse 1.6s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+
+  h1{
+    font-size: clamp(32px, 5vw, 48px);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.5px;
+    margin-bottom: 20px;
+  }
+  h1 em{
+    font-style: normal;
+    color: var(--signal);
+  }
+  .sub{
+    color: var(--ink-dim);
+    font-size: 17px;
+    max-width: 46ch;
+    margin-bottom: 28px;
+  }
+  .cta-row{display:flex; gap:14px; flex-wrap:wrap;}
+  .btn{
+    font-family: var(--sans);
+    font-weight:600;
+    font-size: 15px;
+    padding: 13px 24px;
+    border-radius: 8px;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+  .btn:hover{transform: translateY(-1px);}
+  .btn-primary{
+    background: var(--signal);
+    color: #08120d;
+  }
+  .btn-ghost{
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+
+  /* signature chart panel */
+  .chart-card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .chart-head{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+  }
+  .pair-tag{
+    background: rgba(61,220,151,0.12);
+    color: var(--signal);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight:600;
+  }
+  svg{display:block; width:100%; height:auto;}
+  .candle-up{fill:var(--signal);}
+  .candle-down{fill:var(--alert);}
+  .wick{stroke:#454d59; stroke-width:1;}
+  .signal-note{
+    margin-top:14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+    display:flex;
+    justify-content: space-between;
+    border-top: 1px dashed var(--line);
+    padding-top:12px;
+  }
+  .signal-note b{color:var(--signal);}
+
+  section.strip{
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .strip-inner{
+    max-width:1040px; margin:0 auto; padding: 20px 24px;
+    display:grid; grid-template-columns: repeat(4,1fr); gap:20px;
+    font-family: var(--mono); font-size:13px; color: var(--ink-dim);
+    text-align:center;
+  }
+  @media (max-width:780px){.strip-inner{grid-template-columns: repeat(2,1fr);}}
+  .strip-inner b{display:block; color:var(--ink); font-size:20px; font-family:var(--sans); margin-bottom:4px;}
+
+  .section{
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 72px 24px;
+  }
+  .section-head{margin-bottom: 40px;}
+  .eyebrow-label{
+    font-family: var(--mono);
+    font-size:12px;
+    color: var(--ink-dim);
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  h2{font-size: clamp(24px,3vw,32px); font-weight:700; letter-spacing:-0.3px;}
+
+  .grid3{
+    display:grid; grid-template-columns: repeat(3,1fr); gap:20px;
+  }
+  @media (max-width:780px){.grid3{grid-template-columns:1fr;}}
+  .card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px;
+  }
+  .card-num{
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--signal);
+    margin-bottom: 12px;
+  }
+  .card h3{font-size:17px; margin-bottom:8px;}
+  .card p{color:var(--ink-dim); font-size:14px;}
+
+  .flow{
+    display:flex; align-items:stretch; gap:0; flex-wrap:wrap;
+  }
+  .flow-step{
+    flex:1; min-width:200px;
+    background:var(--panel); border:1px solid var(--line);
+    padding:20px; position:relative;
+  }
+  .flow-step:not(:last-child)::after{
+    content:"→"; position:absolute; right:-14px; top:50%; transform:translateY(-50%);
+    color:var(--ink-dim); font-family:var(--mono); z-index:2; background:var(--bg); padding:0 4px;
+  }
+  @media (max-width:780px){.flow-step:not(:last-child)::after{content:"↓"; right:auto; left:50%; top:auto; bottom:-14px; transform:translateX(-50%);}}
+  .flow-tag{font-family:var(--mono); font-size:11px; color:var(--ink-dim); margin-bottom:6px;}
+  .flow-step p{font-size:14px; color:var(--ink-dim); margin-top:4px;}
+  .flow-step strong{font-size:15px;}
+
+  footer{
+    border-top: 1px solid var(--line);
+    padding: 40px 24px;
+    text-align:center;
+  }
+  .final-cta h2{margin-bottom:14px;}
+  .final-cta{text-align:center;}
+  .final-cta .sub{margin:0 auto 28px; text-align:center;}
+  .final-cta .cta-row{justify-content:center;}
+  footer p{font-family:var(--mono); font-size:12px; color:var(--ink-dim);}
+</style>
+</head>
+<body>
+
+  <div class="ticker">
+    <div class="ticker-track">
+      EUR/USD <span class="up">▲ 1.0847</span> &nbsp;&nbsp;&nbsp; GBP/USD <span class="down">▼ 1.2634</span> &nbsp;&nbsp;&nbsp; USD/JPY <span class="up">▲ 157.22</span> &nbsp;&nbsp;&nbsp; BTC/USDT <span class="up">▲ 61,240</span> &nbsp;&nbsp;&nbsp; SOL/USDT <span class="down">▼ 142.8</span> &nbsp;&nbsp;&nbsp; AUD/USD <span class="up">▲ 0.6621</span> &nbsp;&nbsp;&nbsp;
+      EUR/USD <span class="up">▲ 1.0847</span> &nbsp;&nbsp;&nbsp; GBP/USD <span class="down">▼ 1.2634</span> &nbsp;&nbsp;&nbsp; USD/JPY <span class="up">▲ 157.22</span> &nbsp;&nbsp;&nbsp; BTC/USDT <span class="up">▲ 61,240</span> &nbsp;&nbsp;&nbsp; SOL/USDT <span class="down">▼ 142.8</span> &nbsp;&nbsp;&nbsp; AUD/USD <span class="up">▲ 0.6621</span>
+    </div>
+  </div>
+
+  <header>
+    <div class="logo">TradeFlare</div>
+    <a href="https://t.me/tradeflare_signals" class="btn btn-ghost" style="padding:8px 16px; font-size:13px;">Join on Telegram</a>
+  </header>
+
+  <div class="hero">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Live signal engine</div>
+      <h1>Trade signals that arrive <em>before</em> the move, not after.</h1>
+      <p class="sub">TradeFlare scans forex and crypto markets every 15 minutes and sends you the entry, stop, and target — verified, timestamped, and paid for in seconds with AI-checked receipts.</p>
+      <div class="cta-row">
+        <a href="https://t.me/tradeflare_signals" class="btn btn-primary">Get signals on Telegram →</a>
+        <a href="#how" class="btn btn-ghost">See how it works</a>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-head">
+        <span class="pair-tag">EUR/USD · 15m</span>
+        <span>RSI 28 · MA cross ↑</span>
+      </div>
+      <svg viewBox="0 0 300 140">
+        <line x1="0" y1="20" x2="16" y2="20" class="wick"/>
+        <line class="wick" x1="20" y1="30" x2="20" y2="70"/><rect x="14" y="40" width="12" height="20" class="candle-down"/>
+        <line class="wick" x1="45" y1="25" x2="45" y2="60"/><rect x="39" y="35" width="12" height="15" class="candle-down"/>
+        <line class="wick" x1="70" y1="45" x2="70" y2="90"/><rect x="64" y="55" width="12" height="25" class="candle-up"/>
+        <line class="wick" x1="95" y1="30" x2="95" y2="75"/><rect x="89" y="40" width="12" height="20" class="candle-up"/>
+        <line class="wick" x1="120" y1="50" x2="120" y2="95"/><rect x="114" y="60" width="12" height="28" class="candle-up"/>
+        <line class="wick" x1="145" y1="20" x2="145" y2="65"/><rect x="139" y="30" width="12" height="22" class="candle-up"/>
+        <line class="wick" x1="170" y1="10" x2="170" y2="50"/><rect x="164" y="18" width="12" height="24" class="candle-up"/>
+        <line class="wick" x1="195" y1="15" x2="195" y2="45"/><rect x="189" y="20" width="12" height="15" class="candle-up"/>
+        <line class="wick" x1="220" y1="5" x2="220" y2="40"/><rect x="214" y="10" width="12" height="20" class="candle-up"/>
+        <line class="wick" x1="245" y1="8" x2="245" y2="35"/><rect x="239" y="12" width="12" height="16" class="candle-up"/>
+        <line x1="0" y1="60" x2="300" y2="15" stroke="#3ddc97" stroke-width="1.5" stroke-dasharray="3,3" opacity="0.6"/>
+      </svg>
+      <div class="signal-note">
+        <span>ENTRY 1.0847</span>
+        <span>SL 1.0821</span>
+        <span><b>TP 1.0902</b></span>
+      </div>
+    </div>
+  </div>
+
+  <section class="strip">
+    <div class="strip-inner">
+      <div><b>7</b>major pairs tracked</div>
+      <div><b>15min</b>signal frequency</div>
+      <div><b>&lt;60s</b>payment verification</div>
+      <div><b>24/7</b>market coverage</div>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="section-head">
+      <div class="eyebrow-label">How it works</div>
+      <h2>From market data to your Telegram, automatically.</h2>
+    </div>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-tag">01 SCAN</div>
+        <strong>Market engine</strong>
+        <p>RSI and moving-average crossovers checked across 7 major pairs every 15 minutes.</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-tag">02 VERIFY</div>
+        <strong>AI payment check</strong>
+        <p>Upload your receipt — Groq vision reads it and matches it against bank alerts automatically.</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-tag">03 DELIVER</div>
+        <strong>Signal drop</strong>
+        <p>Entry, stop loss, and target land in your Telegram — timed to reach you before the move.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div class="eyebrow-label">Built for</div>
+      <h2>Traders who are tired of guessing.</h2>
+    </div>
+    <div class="grid3">
+      <div class="card">
+        <div class="card-num">→</div>
+        <h3>Retail forex traders</h3>
+        <p>You want clear entries and exits without staring at charts all day.</p>
+      </div>
+      <div class="card">
+        <div class="card-num">→</div>
+        <h3>Crypto watchers</h3>
+        <p>You need signal timing that respects how fast crypto actually moves.</p>
+      </div>
+      <div class="card">
+        <div class="card-num">→</div>
+        <h3>Group admins</h3>
+        <p>You run a trading community and need signals plus automated proof-of-payment, without doing it by hand.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section final-cta" id="cta">
+    <div class="eyebrow-label">Get started</div>
+    <h2>Your next signal is 15 minutes away.</h2>
+    <p class="sub">₦5,000/week or $5 USDT — individual forex access. Group plans from ₦4,000/person/week.</p>
+    <div class="cta-row">
+      <a href="https://t.me/tradeflare_signals" class="btn btn-primary">Join TradeFlare on Telegram →</a>
+    </div>
+  </section>
+
+  <footer>
+    <p>TRADEFLARE // AI-VERIFIED TRADING SIGNALS // NOT FINANCIAL ADVICE</p>
+  </footer>
+
+</body>
+</html>
